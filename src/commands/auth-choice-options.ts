@@ -8,6 +8,7 @@ export type AuthChoiceOption = {
 };
 
 export type AuthChoiceGroupId =
+  | "ollama"
   | "openai"
   | "anthropic"
   | "google"
@@ -36,6 +37,12 @@ const AUTH_CHOICE_GROUP_DEFS: {
   hint?: string;
   choices: AuthChoice[];
 }[] = [
+  {
+    value: "ollama",
+    label: "Ollama (local)",
+    hint: "No API key — runs on your machine",
+    choices: ["ollama-local"],
+  },
   {
     value: "openai",
     label: "OpenAI",
@@ -129,6 +136,11 @@ export function buildAuthChoiceOptions(params: {
   void params.store;
   const options: AuthChoiceOption[] = [];
 
+  options.push({
+    value: "ollama-local",
+    label: "Ollama (local models)",
+    hint: "No API key — install Ollama, pull a model (e.g. llama3.3), then use this",
+  });
   options.push({
     value: "token",
     label: "Anthropic token (paste setup-token)",

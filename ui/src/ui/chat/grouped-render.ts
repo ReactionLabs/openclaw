@@ -113,7 +113,7 @@ export function renderMessageGroup(
   },
 ) {
   const normalizedRole = normalizeRoleForGrouping(group.role);
-  const assistantName = opts.assistantName ?? "Assistant";
+  const assistantName = opts.assistantName ?? "Clamperbot";
   const who =
     normalizedRole === "user"
       ? "You"
@@ -155,7 +155,7 @@ export function renderMessageGroup(
 
 function renderAvatar(role: string, assistant?: Pick<AssistantIdentity, "name" | "avatar">) {
   const normalized = normalizeRoleForGrouping(role);
-  const assistantName = assistant?.name?.trim() || "Assistant";
+  const assistantName = assistant?.name?.trim() || "Clamperbot";
   const assistantAvatar = assistant?.avatar?.trim() || "";
   const initial =
     normalized === "user"

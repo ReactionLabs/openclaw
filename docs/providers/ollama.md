@@ -1,14 +1,14 @@
 ---
-summary: "Run OpenClaw with Ollama (local LLM runtime)"
+summary: "Run Clamperbot with Ollama (local LLM runtime)"
 read_when:
-  - You want to run OpenClaw with local models via Ollama
+  - You want to run Clamperbot with local models via Ollama
   - You need Ollama setup and configuration guidance
 title: "Ollama"
 ---
 
 # Ollama
 
-Ollama is a local LLM runtime that makes it easy to run open-source models on your machine. OpenClaw integrates with Ollama's OpenAI-compatible API and can **auto-discover tool-capable models** when you opt in with `OLLAMA_API_KEY` (or an auth profile) and do not define an explicit `models.providers.ollama` entry.
+Ollama is a local LLM runtime that makes it easy to run open-source models on your machine. Clamperbot integrates with Ollama's OpenAI-compatible API and can **auto-discover tool-capable models** when you opt in with `OLLAMA_API_KEY` (or an auth profile) and do not define an explicit `models.providers.ollama` entry.
 
 ## Quick start
 
@@ -48,7 +48,7 @@ openclaw config set models.providers.ollama.apiKey "ollama-local"
 
 ## Model discovery (implicit provider)
 
-When you set `OLLAMA_API_KEY` (or an auth profile) and **do not** define `models.providers.ollama`, OpenClaw discovers models from the local Ollama instance at `http://127.0.0.1:11434`:
+When you set `OLLAMA_API_KEY` (or an auth profile) and **do not** define `models.providers.ollama`, Clamperbot discovers models from the local Ollama instance at `http://127.0.0.1:11434`:
 
 - Queries `/api/tags` and `/api/show`
 - Keeps only models that report `tools` capability
@@ -74,7 +74,7 @@ ollama pull mistral
 
 The new model will be automatically discovered and available to use.
 
-If you set `models.providers.ollama` explicitly, auto-discovery is skipped and you must define models manually (see below).
+If you set `models.providers.ollama` explicitly, auto-discovery is skipped and you must define models manually (see below). **Tip:** In onboarding, choose **Ollama** as the model provider to use local models with no API keys.
 
 ## Configuration
 
@@ -120,7 +120,7 @@ Use explicit config when:
 }
 ```
 
-If `OLLAMA_API_KEY` is set, you can omit `apiKey` in the provider entry and OpenClaw will fill it for availability checks.
+If `OLLAMA_API_KEY` is set, you can omit `apiKey` in the provider entry and Clamperbot will fill it for availability checks.
 
 ### Custom base URL (explicit config)
 

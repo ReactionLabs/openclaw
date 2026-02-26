@@ -1,73 +1,88 @@
 ---
-summary: "Windows (WSL2) support + companion app status"
+summary: "Clamperbot on Windows — native or WSL2"
 read_when:
-  - Installing OpenClaw on Windows
+  - Installing Clamperbot on Windows
   - Looking for Windows companion app status
-title: "Windows (WSL2)"
+title: "Windows"
 ---
 
-# Windows (WSL2)
+# Windows
 
-OpenClaw on Windows is recommended **via WSL2** (Ubuntu recommended). The
-CLI + Gateway run inside Linux, which keeps the runtime consistent and makes
-tooling far more compatible (Node/Bun/pnpm, Linux binaries, skills). Native
-Windows might be trickier. WSL2 gives you the full Linux experience — one command
-to install: `wsl --install`.
+Clamperbot runs on Windows in two ways: **native** (PowerShell, Node.js) or **WSL2** (Linux inside Windows). Both are supported.
 
-Native Windows companion apps are planned.
+## Native Windows (recommended for most users)
 
-## Install (WSL2)
+Run the CLI and Gateway directly on Windows. No WSL required.
 
-- [Getting Started](/start/getting-started) (use inside WSL)
-- [Install & updates](/install/updating)
-- Official WSL2 guide (Microsoft): https://learn.microsoft.com/windows/wsl/install
+### Prerequisites
 
-## Gateway
+- **Node.js 22+** — [nodejs.org](https://nodejs.org/) or `winget install OpenJS.NodeJS.LTS`
+- **PowerShell** (built-in) or Command Prompt
 
-- [Gateway runbook](/gateway)
-- [Configuration](/gateway/configuration)
+### Install
 
-## Gateway service install (CLI)
-
-Inside WSL2:
-
+```powershell
+npm install -g openclaw@latest
+# or: pnpm add -g openclaw@latest
 ```
+
+State and config live under your user profile:
+
+- Config: `%USERPROFILE%\.openclaw\openclaw.json`
+- State dir: `%USERPROFILE%\.openclaw` (or set `OPENCLAW_STATE_DIR`)
+
+### Onboarding and Gateway
+
+```powershell
 openclaw onboard --install-daemon
 ```
 
-Or:
+The wizard configures the gateway and, if you choose **Install Gateway service**, installs a **Windows Task Scheduler** task so the gateway runs in the background (no need to keep a terminal open).
 
-```
-openclaw gateway install
-```
+To run the gateway in the foreground instead:
 
-Or:
-
-```
-openclaw configure
+```powershell
+openclaw gateway --port 18789 --verbose
 ```
 
-Select **Gateway service** when prompted.
+Then open the Control UI: http://127.0.0.1:18789/
 
-Repair/migrate:
+### Gateway service (Task Scheduler)
 
-```
+When you run `openclaw onboard --install-daemon` or `openclaw gateway install` and select Gateway service, Clamperbot creates a scheduled task that starts the gateway at logon. Repair or inspect with:
+
+```powershell
 openclaw doctor
+openclaw status
 ```
 
-## Advanced: expose WSL services over LAN (portproxy)
+### Local models (Ollama) on Windows
 
-WSL has its own virtual network. If another machine needs to reach a service
-running **inside WSL** (SSH, a local TTS server, or the Gateway), you must
-forward a Windows port to the current WSL IP. The WSL IP changes after restarts,
-so you may need to refresh the forwarding rule.
+1. Install [Ollama for Windows](https://ollama.ai).
+2. In a terminal: `ollama pull llama3.3` (or another model).
+3. Run `openclaw onboard` and choose **Ollama** as the model provider — no API key needed.
+
+See [Ollama](/providers/ollama) for details.
+
+---
+
+## WSL2 (alternative)
+
+If you prefer a full Linux environment (e.g. for skills or tooling that assume Linux), use WSL2. The CLI + Gateway run inside Linux; Windows is the host.
+
+- **Install:** [Getting Started](/start/getting-started) (use inside WSL)
+- **Gateway service:** `openclaw onboard --install-daemon` uses systemd inside WSL (enable systemd in `/etc/wsl.conf` first).
+
+### Expose WSL services over LAN (portproxy)
+
+WSL has its own virtual network. To let another machine reach a service running **inside WSL** (e.g. the Gateway), forward a Windows port to the WSL IP.
 
 Example (PowerShell **as Administrator**):
 
 ```powershell
 $Distro = "Ubuntu-24.04"
-$ListenPort = 2222
-$TargetPort = 22
+$ListenPort = 18789
+$TargetPort = 18789
 
 $WslIp = (wsl -d $Distro -- hostname -I).Trim().Split(" ")[0]
 if (-not $WslIp) { throw "WSL IP not found." }
@@ -79,11 +94,11 @@ netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=$ListenPor
 Allow the port through Windows Firewall (one-time):
 
 ```powershell
-New-NetFirewallRule -DisplayName "WSL SSH $ListenPort" -Direction Inbound `
+New-NetFirewallRule -DisplayName "Clamperbot Gateway $ListenPort" -Direction Inbound `
   -Protocol TCP -LocalPort $ListenPort -Action Allow
 ```
 
-Refresh the portproxy after WSL restarts:
+Refresh the portproxy after WSL restarts (WSL IP can change):
 
 ```powershell
 netsh interface portproxy delete v4tov4 listenport=$ListenPort listenaddress=0.0.0.0 | Out-Null
@@ -91,69 +106,10 @@ netsh interface portproxy add v4tov4 listenport=$ListenPort listenaddress=0.0.0.
   connectaddress=$WslIp connectport=$TargetPort | Out-Null
 ```
 
-Notes:
+Then other devices can reach the gateway at `http://<windows-host-ip>:18789` (use gateway auth token).
 
-- SSH from another machine targets the **Windows host IP** (example: `ssh user@windows-host -p 2222`).
-- Remote nodes must point at a **reachable** Gateway URL (not `127.0.0.1`); use
-  `openclaw status --all` to confirm.
-- Use `listenaddress=0.0.0.0` for LAN access; `127.0.0.1` keeps it local only.
-- If you want this automatic, register a Scheduled Task to run the refresh
-  step at login.
-
-## Step-by-step WSL2 install
-
-### 1) Install WSL2 + Ubuntu
-
-Open PowerShell (Admin):
-
-```powershell
-wsl --install
-# Or pick a distro explicitly:
-wsl --list --online
-wsl --install -d Ubuntu-24.04
-```
-
-Reboot if Windows asks.
-
-### 2) Enable systemd (required for gateway install)
-
-In your WSL terminal:
-
-```bash
-sudo tee /etc/wsl.conf >/dev/null <<'EOF'
-[boot]
-systemd=true
-EOF
-```
-
-Then from PowerShell:
-
-```powershell
-wsl --shutdown
-```
-
-Re-open Ubuntu, then verify:
-
-```bash
-systemctl --user status
-```
-
-### 3) Install OpenClaw (inside WSL)
-
-Follow the Linux Getting Started flow inside WSL:
-
-```bash
-git clone https://github.com/openclaw/openclaw.git
-cd openclaw
-pnpm install
-pnpm ui:build # auto-installs UI deps on first run
-pnpm build
-openclaw onboard
-```
-
-Full guide: [Getting Started](/start/getting-started)
+---
 
 ## Windows companion app
 
-We do not have a Windows companion app yet. Contributions are welcome if you want
-contributions to make it happen.
+A native Windows companion app (like the macOS menu bar app) is not available yet. Use the Control UI in the browser or the CLI. Contributions welcome.
